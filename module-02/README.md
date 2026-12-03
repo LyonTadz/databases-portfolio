@@ -8,11 +8,25 @@
 
 By the end of this module, I can:
 
-1. Reconstruct an **ER/EER model** — entities, attributes, keys, relationships, cardinalities — from an undocumented SQL schema.
-2. Identify **integrity defects** — missing foreign keys, orphan rows, redundant data, normalization violations — with queries, not intuition.
-3. Distinguish an **entity relationship** from an attribute, and a **surrogate key** from a natural key, and justify the choice.
-4. Express a schema as a **code-first data contract** (Pydantic / SQLAlchemy) that an application can enforce.
-5. Write the **requirements the schema forgot** — the business rules nobody encoded.
+1. Reconstruct an **ER/EER model** — entities, attributes, keys, relationships, cardinalities — from an undocumented SQL schema. [`er-audit.md`](./er-audit.md) · [`setup-legacy.sql`](./setup-legacy.sql) · [`study-log.md`](./study-log.md)
+
+   *§1–2 of the audit: three undocumented tables reconstructed as four entities and one junction, including the m:n relationship that was hiding inside the `parts_used` text column. The two reference diagrams I studied first are in the study log.*
+
+2. Identify **integrity defects** — missing foreign keys, orphan rows, redundant data, normalization violations — with queries, not intuition. [`run-audit.py`](./run-audit.py) · [`audit-results.txt`](./audit-results.txt) · [`er-audit.md`](./er-audit.md)
+
+   *Five defects in §5, each proven by a counting query rather than asserted: orphan maintenance jobs, a duplicate natural key, `unit_price` stored as TEXT, `installed` values that are not dates, and the naive join on the comma list. Every count on the page comes out of `run-audit.py`.*
+
+3. Distinguish an **entity relationship** from an attribute, and a **surrogate key** from a natural key, and justify the choice. [`er-audit.md`](./er-audit.md) · [`study-log.md`](./study-log.md)
+
+   *§4 takes the three judgment calls one at a time — whether `technician` is an entity or an attribute, then natural against surrogate for `Machine` and for `Part` — and decides each with a reason instead of a convention.*
+
+4. Express a schema as a **code-first data contract** (Pydantic / SQLAlchemy) that an application can enforce. [`contract.py`](./contract.py) · [`contract-ddl.sql`](./contract-ddl.sql) · [`task-b-proof.sql`](./task-b-proof.sql)
+
+   *The corrected schema written twice — once as the shape the application validates (Pydantic), once as the shape the database enforces (SQLAlchemy DDL) — with the reasoning for which constraint belongs on which side. `task-b-proof.sql` is the hand-built version, including the `PRAGMA foreign_keys = ON` that SQLite needs on every single connection.*
+
+5. Write the **requirements the schema forgot** — the business rules nobody encoded. [`requirements-forgotten.md`](./requirements-forgotten.md)
+
+   *The module's own evidence checklist has no entry for this goal, so the file is its deliberate home: rules that are checkable but unenforced, kept separate from defects, which are rules the schema attempted and got wrong.*
 
 ## What I plan to explore
 
