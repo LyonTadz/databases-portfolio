@@ -1,0 +1,15 @@
+per-column compressed size in the Parquet file:
+  job_id        1,612,639 bytes
+  done_on         225,967 bytes
+  part_no          50,723 bytes
+  part_price       50,610 bytes  <- read
+  machine_id       36,188 bytes  <- read
+  technician       24,853 bytes  <- read
+  site              3,170 bytes  <- read
+
+  4 columns the query needs :      114,821 bytes (   112.1 kB)
+  all 7 columns             :    2,004,150 bytes (  1957.2 kB)
+  share of the file skipped : 94.3%
+
+  SQLite must pass over     :  112,685,056 bytes (  112.69 MB)
+  ratio of bytes moved      : 981x

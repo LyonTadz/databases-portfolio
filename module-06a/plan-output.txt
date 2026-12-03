@@ -1,0 +1,74 @@
+┌─────────────────────────────────────┐
+│┌───────────────────────────────────┐│
+││    Query Profiling Information    ││
+│└───────────────────────────────────┘│
+└─────────────────────────────────────┘
+     EXPLAIN ANALYZE     SELECT machine_id, site, technician, SUM(part_price) AS cost     FROM read_parquet('/Users/lyontadeo/databases-portfolio/module-06a/report_history.parquet')     GROUP BY machine_id, site, technician 
+┌────────────────────────────────────────────────┐
+│┌──────────────────────────────────────────────┐│
+││              Total Time: 0.0301s             ││
+│└──────────────────────────────────────────────┘│
+└────────────────────────────────────────────────┘
+┌───────────────────────────┐
+│           QUERY           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│      EXPLAIN_ANALYZE      │
+│    ────────────────────   │
+│                           │
+│           0 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│       HASH_GROUP_BY       │
+│    ────────────────────   │
+│          Groups:          │
+│             #0            │
+│             #1            │
+│             #2            │
+│                           │
+│    Aggregates: sum(#3)    │
+│                           │
+│                           │
+│                           │
+│          350 rows         │
+│           0.08s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│         machine_id        │
+│            site           │
+│         technician        │
+│         part_price        │
+│                           │
+│                           │
+│                           │
+│       2,000,000 rows      │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         TABLE_SCAN        │
+│    ────────────────────   │
+│         Function:         │
+│        READ_PARQUET       │
+│                           │
+│        Projections:       │
+│         machine_id        │
+│            site           │
+│         technician        │
+│         part_price        │
+│                           │
+│    Total Files Read: 1    │
+│                           │
+│        Filename(s):       │
+│ /Users/lyontadeo/databases│
+│   -portfolio/module-06a   │
+│  /report_history.parquet  │
+│                           │
+│                           │
+│                           │
+│       2,000,000 rows      │
+│           0.03s           │
+└───────────────────────────┘
+
