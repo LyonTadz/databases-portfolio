@@ -1,0 +1,91 @@
+Module 6b, Task 1 — the boundary: same SQL, same data, different machine.
+
+What changes when the database stops being a file next to the code and becomes
+a process on another host? Five things are measured here, in this order:
+
+  1. the dialect   — the DML ports, the DDL does not
+  2. two writers   — PostgreSQL makes the second one wait; SQLite refuses it
+  3. lost update   — the server serializes writes, it does not fix my logic
+  4. isolation     — SERIALIZABLE does catch it, and what that costs
+  5. latency       — the per-statement price of a network round trip
+
+====================================================================
+1. Connect, inspect, and find out what does not port
+====================================================================
+database : pod01
+user     : pod01
+server   : PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+
+machine (pre-created by the instructor):
+  machine_id      integer   null=NO  default=None
+  site            text      null=NO  default=None
+  parts_produced  integer   null=NO  default=0
+
+SELECT * FROM machine  ->  [(1, 'guetersloh', 7)]
+INSERT with an explicit machine_id       -> ok
+INSERT without machine_id                -> 23502 null value in column "machine_id" of relation "machine" violates not-null constraint
+STRICT (Module 4 DDL)                    -> syntax error at or near "STRICT"
+PRAGMA                                   -> syntax error at or near "PRAGMA"
+AUTOINCREMENT                            -> syntax error at or near "AUTOINCREMENT"
+
+====================================================================
+2. Two writers, one row — who waits, and for how long
+====================================================================
+writer A held the row for      1.50 s
+writer B blocked for           1.30 s, then succeeded
+wall clock for both            1.50 s
+parts_produced after two +1    2   (expected 2)
+
+PostgreSQL serialized the two writers by making the second one WAIT.
+
+====================================================================
+3. The lost update — the server does not fix application logic
+====================================================================
+8 writers x 25 increments, expected 200
+
+  read-modify-write    ->   33  lost 167  (83.5%)  in  0.09 s
+  SELECT FOR UPDATE    ->  200  lost   0  ( 0.0%)  in  0.12 s
+  atomic UPDATE        ->  200  lost   0  ( 0.0%)  in  0.08 s
+
+Row 1: both transactions committed, nothing errored, and the increments
+are gone anyway — each one read a value that was already stale by the
+time it was written back. Row locking makes writes take turns; it does
+not make a read-then-write pair atomic.
+Rows 2 and 3: two ways to ask for atomicity explicitly. FOR UPDATE takes
+the row lock at read time, which is what SQLite's BEGIN IMMEDIATE does by
+default; the single statement never splits the pair in the first place.
+
+====================================================================
+4. Asking for the guarantee — SERIALIZABLE, and what it costs
+====================================================================
+same read-modify-write, isolation level SERIALIZABLE
+  final parts_produced   200   (expected 200)
+  lost                   0
+  serialization failures 879 — each one retried by the client
+  elapsed                0.20 s
+
+The database refused the conflicting transactions instead of losing
+them. The count is correct, and the price is that the application must
+be written to expect failure and retry.
+
+====================================================================
+5. The price of the round trip — per-statement latency
+====================================================================
+2000 single-row primary-key lookups, same query, same row
+
+  PostgreSQL (loopback)   median  0.0572 ms   mean  0.0611 ms   total  0.122 s
+  SQLite (local file)     median  0.0041 ms   mean  0.0043 ms   total  0.009 s
+
+  PostgreSQL is 14x slower per statement on this loopback
+  connection, with no network between the two processes at all. The
+  class server adds campus Wi-Fi on top of this number.
+
+====================================================================
+Summary
+====================================================================
+second writer blocked          1.30 s, then succeeded
+read-modify-write      200 expected -> 33 (167 lost) in 0.09 s
+SELECT FOR UPDATE      200 expected -> 200 (0 lost) in 0.12 s
+atomic UPDATE          200 expected -> 200 (0 lost) in 0.08 s
+SERIALIZABLE, 200 expected       200 (0 lost, 879 retries)
+per-statement latency          0.0572 ms pg vs 0.0041 ms sqlite (14x)
