@@ -15,22 +15,25 @@ still belongs in SQLite once there are two years of it.
 
 By the end of this module, I can:
 
-1. Move a table out of SQLite into **Parquet** reproducibly, from a script.
-2. Run the **same aggregate** in SQLite and DuckDB and report the difference
-   honestly (interleaved runs, median).
-3. Read **`EXPLAIN ANALYZE`** and name the operator and row count that dominate.
-4. State, with a number, **where DuckDB is the wrong engine**.
-5. Recommend **what moves to the analytical copy** and how that copy stays fresh.
+1. Move a table out of SQLite into **Parquet** reproducibly, from a script. [`prepare.py`](./prepare.py) · [`to_parquet.py`](./to_parquet.py)
 
-### Where each goal is proven
+   *`prepare.py` stretches Module 5's `report_jobpart` to 2,000,000 rows across ten quarters; `to_parquet.py` writes `report_history.parquet` from the CSV. Both sides agree on 2,000,000 rows and `SUM(part_price) = 21,000,000.00`, checked before any timing — so the comparison is one dataset in two formats.*
 
-| Goal | Evidence |
-|---|---|
-| 1 — reproducible move to Parquet | [`prepare.py`](./prepare.py) stretches Module 5's `report_jobpart` to 2,000,000 rows across ten quarters; [`to_parquet.py`](./to_parquet.py) writes `report_history.parquet` from the CSV. Both sides agree on 2,000,000 rows and `SUM(part_price) = 21,000,000.00` — checked before any timing, so the comparison is one dataset in two formats |
-| 2 — honest same-aggregate comparison | [`race.py`](./race.py) · [`race-output.txt`](./race-output.txt) — one untimed warm-up per engine, then five interleaved runs, median plus min–max spread. Dashboard **2,075.9 ms → 11.3 ms (183.2×)**, monthly **1,139.0 ms → 10.8 ms (105.8×)**. An earlier run of the same script gave 135.9× and 100.7×, so the range is reported rather than a single number |
-| 3 — reading the plan | [`plan.py`](./plan.py) · [`plan-output.txt`](./plan-output.txt) — `HASH_GROUP_BY` dominates at **0.08s** against `TABLE_SCAN`'s 0.03s, consuming 2,000,000 rows and emitting 350. SQLite's plan for the same query is `SCAN report_history` plus `USE TEMP B-TREE FOR GROUP BY`. [`column_bytes.py`](./column_bytes.py) · [`column-bytes.txt`](./column-bytes.txt) quantify why: 4 of 7 columns, **112.1 kB of a 1,957.2 kB file**, 94.3% skipped |
-| 4 — where DuckDB is wrong | [`boundary.py`](./boundary.py) · [`boundary-output.txt`](./boundary-output.txt) — 1,000 single-row inserts take **0.8 ms** in SQLite and **312.0 ms** in DuckDB; lookups 0.9 ms against 125.1 ms. `executemany` improves DuckDB to 240.3 ms and leaves it **614× slower** |
-| 5 — recommendation and freshness | [`memo.md`](./memo.md) — what moves, what stays, the nightly `COPY` with zstd, the silent-failure guard, and the ingest workload that does not move. [`zstd_compare.py`](./zstd_compare.py) · [`zstd-output.txt`](./zstd-output.txt) price the codec choice |
+2. Run the **same aggregate** in SQLite and DuckDB and report the difference honestly (interleaved runs, median). [`race.py`](./race.py) · [`race-output.txt`](./race-output.txt)
+
+   *One untimed warm-up per engine, then five interleaved runs, median plus min–max spread. Dashboard **2,075.9 ms → 11.3 ms (183.2×)**, monthly **1,139.0 ms → 10.8 ms (105.8×)**. An earlier run of the same script gave 135.9× and 100.7×, so the range is reported rather than a single number.*
+
+3. Read **`EXPLAIN ANALYZE`** and name the operator and row count that dominate. [`plan.py`](./plan.py) · [`plan-output.txt`](./plan-output.txt) · [`column_bytes.py`](./column_bytes.py) · [`column-bytes.txt`](./column-bytes.txt)
+
+   *`HASH_GROUP_BY` dominates at **0.08 s** against `TABLE_SCAN`'s 0.03 s, consuming 2,000,000 rows and emitting 350; SQLite's plan for the same query is `SCAN report_history` plus `USE TEMP B-TREE FOR GROUP BY`. The column sizes quantify why: 4 of 7 columns, **112.1 kB of a 1,957.2 kB file**, 94.3% skipped.*
+
+4. State, with a number, **where DuckDB is the wrong engine**. [`boundary.py`](./boundary.py) · [`boundary-output.txt`](./boundary-output.txt)
+
+   *1,000 single-row inserts take **0.8 ms** in SQLite and **312.0 ms** in DuckDB; lookups 0.9 ms against 125.1 ms. `executemany` improves DuckDB to 240.3 ms and leaves it **614× slower**.*
+
+5. Recommend **what moves to the analytical copy** and how that copy stays fresh. [`memo.md`](./memo.md) · [`zstd_compare.py`](./zstd_compare.py) · [`zstd-output.txt`](./zstd-output.txt)
+
+   *What moves, what stays, the nightly `COPY` with zstd, the silent-failure guard, and the ingest workload that does not move — with the codec choice priced rather than assumed.*
 
 ## The scenario
 
