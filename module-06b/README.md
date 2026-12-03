@@ -16,24 +16,25 @@ else in this folder is a cell in it.
 
 By the end of this module, I can:
 
-1. Store **semi-structured data (JSON)** in SQLite and query it with
-   `json_extract`/`json_each` and an **expression index**.
-2. Implement and evaluate a **key-value access pattern** against SQLite.
-3. Explain **ACID vs. BASE** and the **CAP theorem** in terms of the systems I
-   actually ran.
-4. Choose an engine per workload and **defend the choice with a measurement**.
-5. Say what changes — and what gets harder — when the same data lives on a
-   **server**.
+1. Store **semi-structured data (JSON)** in SQLite and query it with `json_extract`/`json_each` and an **expression index**. [`json_bench.py`](./json_bench.py) · [`json-bench-output.txt`](./json-bench-output.txt) · [`json_deeper.py`](./json_deeper.py) · [`json-deeper-output.txt`](./json-deeper-output.txt) · [`json-notes.md`](./json-notes.md)
 
-### Where each goal is proven
+   *The required plan pair — `SEARCH device USING INDEX ix_device_vendor` against `SCAN device` — then seven spellings at 50,000 rows establishing why: the match is **syntactic**, so a quoted path (`'$."vendor"'`) misses the index with the same function and the same meaning.*
 
-| Goal | Evidence |
-|---|---|
-| 1 — JSON, `json_each`, expression index | [`json_bench.py`](./json_bench.py) · [`json-bench-output.txt`](./json-bench-output.txt) give the required plan pair: `SEARCH device USING INDEX ix_device_vendor` against `SCAN device`. [`json_deeper.py`](./json_deeper.py) · [`json-deeper-output.txt`](./json-deeper-output.txt) establish *why* across seven spellings at 50,000 rows — the match is **syntactic**, so a quoted path (`'$."vendor"'`) misses the index with the same function and the same meaning. Write-up in [`json-notes.md`](./json-notes.md) |
-| 2 — key-value access pattern | [`kv_compare.py`](./kv_compare.py) · [`kv-compare-output.txt`](./kv-compare-output.txt) — the four numbers: `shelve` set **2.934 s** / get **0.126 s**, SQLite set **0.032 s** / get **0.094 s**. [`kv_deeper.py`](./kv_deeper.py) · [`kv-deeper-output.txt`](./kv-deeper-output.txt) decompose the 92× into journal mode and commit boundary after proving `shelve`'s backend here *is* SQLite. Write-up in [`kv-notes.md`](./kv-notes.md) |
-| 3 — ACID, BASE, CAP as run | [`observations.md`](./observations.md) §*ACID, BASE and CAP in the systems I actually ran* — each guarantee against my own output: atomicity held while 169 increments vanished, isolation was the one that changed, durability survived a real process stop, and neither engine ever faced CAP because neither was distributed |
-| 4 — engine per workload, defended | [`decision-record.md`](./decision-record.md) — five rows, every cell carrying a measurement from Modules 1, 4, 5, 6a or 6b, plus the "only one engine" line and prepared answers to the four defence questions |
-| 5 — what a server changes | [`observations.md`](./observations.md) — the three observations, from [`boundary_pg.py`](./boundary_pg.py) · [`boundary-pg-output.txt`](./boundary-pg-output.txt) (a server I started myself), [`boundary_sqlite.py`](./boundary_sqlite.py) · [`boundary-sqlite-output.txt`](./boundary-sqlite-output.txt) (the embedded control), and [`server_loss.py`](./server_loss.py) · [`server-loss-output.txt`](./server-loss-output.txt) (a captured 10-second outage) |
+2. Implement and evaluate a **key-value access pattern** against SQLite. [`kv_compare.py`](./kv_compare.py) · [`kv-compare-output.txt`](./kv-compare-output.txt) · [`kv_deeper.py`](./kv_deeper.py) · [`kv-deeper-output.txt`](./kv-deeper-output.txt) · [`kv-notes.md`](./kv-notes.md)
+
+   *The four numbers — `shelve` set **2.934 s** / get **0.126 s**, SQLite set **0.032 s** / get **0.094 s** — then the 92× write gap decomposed into journal mode (5.8×) and commit boundary (87×), after proving `shelve`'s backend here **is** SQLite.*
+
+3. Explain **ACID vs. BASE** and the **CAP theorem** in terms of the systems I actually ran. [`observations.md`](./observations.md)
+
+   *The section "ACID, BASE and CAP in the systems I actually ran" — each guarantee against my own output: atomicity held while 169 increments vanished, isolation was the one that changed, durability survived a real process stop, and neither engine ever faced CAP because neither was distributed.*
+
+4. Choose an engine per workload and **defend the choice with a measurement**. [`decision-record.md`](./decision-record.md) · [`project-ticket.md`](./project-ticket.md)
+
+   *Five rows, every cell carrying a measurement from Modules 1, 4, 5, 6a or 6b, plus the "only one engine" line and prepared answers to the four defence questions.*
+
+5. Say what changes — and what gets harder — when the same data lives on a **server**. [`boundary_pg.py`](./boundary_pg.py) · [`boundary-pg-output.txt`](./boundary-pg-output.txt) · [`boundary_sqlite.py`](./boundary_sqlite.py) · [`boundary-sqlite-output.txt`](./boundary-sqlite-output.txt) · [`server_loss.py`](./server_loss.py) · [`server-loss-output.txt`](./server-loss-output.txt) · [`observations.md`](./observations.md)
+
+   *The three observations, from a server I started myself, the embedded control group, and a captured 10-second outage — the failure mode an embedded database does not have.*
 
 ## The scenario
 
