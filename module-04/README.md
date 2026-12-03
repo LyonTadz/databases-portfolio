@@ -9,21 +9,25 @@ enforced **at the edge**, next to the data, with no server and no DBA to fix a b
 
 By the end of this module, I can:
 
-1. Create tables with the full constraint toolkit: `NOT NULL`, `UNIQUE`, `CHECK`, `PRIMARY KEY`, `FOREIGN KEY`, and `STRICT` typing.
-2. Use **generated columns** to derive values at the engine instead of in application code.
-3. Write **triggers** that enforce domain rules and maintain audit/rollup tables automatically.
-4. Use **DML** correctly — including `UPSERT` (`ON CONFLICT`) for idempotent edge ingestion.
-5. Reason about **access control (DCL)**: who may read or write, and how server `GRANT`s map onto an embedded, local-first world.
+1. Create tables with the full constraint toolkit: `NOT NULL`, `UNIQUE`, `CHECK`, `PRIMARY KEY`, `FOREIGN KEY`, and `STRICT` typing. [`constraints.md`](./constraints.md) · [`integrity-notes.md`](./integrity-notes.md) · [`setup.sql`](./setup.sql) · [`evidence.py`](./evidence.py) · [`evidence.txt`](./evidence.txt)
 
-### Where each goal is proven
+   *`constraints.md` §2–3 — eight rejections with their exact error messages; `integrity-notes.md` §3 — the same junk rows run against an unconstrained and a constrained table, side by side.*
 
-| Goal | Evidence |
-|---|---|
-| 1 — constraint toolkit | [`constraints.md`](./constraints.md) §2–3 — eight rejections with exact errors; [`integrity-notes.md`](./integrity-notes.md) §3 — the same junk rows against an unconstrained and a constrained table |
-| 2 — generated columns | [`constraints.md`](./constraints.md) §1 — `energy_j` computed from a row that never supplied it, and §3 — it cannot be written to |
-| 3 — triggers | [`triggers.md`](./triggers.md) §2 (firing), §3 (measured cost), §5 (the gap they leave); [`stretcher.md`](./stretcher.md) (`BEFORE`, `INSTEAD OF`, `RAISE(ABORT)`) |
-| 4 — DML and UPSERT | [`upsert.md`](./upsert.md) + [`ingest.py`](./ingest.py) — double run with `delta +0`, and the table it is *not* idempotent in |
-| 5 — access control | [`access-control.md`](./access-control.md) — view, `chmod 444`, `mode=ro`, `PRAGMA query_only`, and the PostgreSQL comparison |
+2. Use **generated columns** to derive values at the engine instead of in application code. [`constraints.md`](./constraints.md) · [`setup.sql`](./setup.sql)
+
+   *§1 — `energy_j` computed from a row that never supplied it; §3 — and what happens when you try to write to it.*
+
+3. Write **triggers** that enforce domain rules and maintain audit/rollup tables automatically. [`triggers.md`](./triggers.md) · [`trigger-bench.py`](./trigger-bench.py) · [`stretcher.md`](./stretcher.md)
+
+   *§2 firing, §3 their measured cost, §5 the gap they leave — the alarm they fail to raise. `stretcher.md` adds `BEFORE`, `INSTEAD OF` on a view, and `RAISE(ABORT)`.*
+
+4. Use **DML** correctly — including `UPSERT` (`ON CONFLICT`) for idempotent edge ingestion. [`upsert.md`](./upsert.md) · [`ingest.py`](./ingest.py) · [`make-readings.py`](./make-readings.py)
+
+   *The double run that lands `delta +0` — replay-safe ingestion — and the one table where it is **not** idempotent.*
+
+5. Reason about **access control (DCL)**: who may read or write, and how server `GRANT`s map onto an embedded, local-first world. [`access-control.md`](./access-control.md)
+
+   *The view, `chmod 444`, `mode=ro` and `PRAGMA query_only`, each set against what a PostgreSQL `GRANT` would have done instead.*
 
 ## What I planned to explore
 
