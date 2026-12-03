@@ -5,8 +5,8 @@
 **What do you want to remember? What would be your advice to your past self?**
 
 Run the scripts. The whole afternoon's work was reproducing numbers I could
-have read off the module page, and reading them would have taught me nothing —
-the two findings I actually care about are both places where my machine
+have read off the module page, and reading them would have taught me nothing.
+The two findings I actually care about are both places where my machine
 disagreed with the page. Advice to my past self: a portfolio that documents
 measurements you did not take is a portfolio you cannot defend, and the gap
 shows up the moment someone asks a follow-up question.
@@ -29,12 +29,12 @@ query skips it completely. A row store has no way to make that choice.
 
 **Where did you struggle? What was the root cause?**
 
-Not the databases — the environment. I had been editing my portfolio through
+Not the databases, the environment. I had been editing my portfolio through
 the GitHub website, so there was no clone on my laptop, no `normalize.db`, and
 nothing to run anything against. The root cause was a wrong mental model: I
 thought of the repository as the place my work lived, when it is only the place
 my work is stored. GitHub cannot run Python. Several confusing failures came
-out of that one misconception — pasting a Python file into zsh and getting
+out of that one misconception, pasting a Python file into zsh and getting
 `parse error near ')'`, downloading scripts into a folder that looked right but
 was not the repository, and running a script before the script it depends on
 had produced its output.
@@ -46,7 +46,7 @@ had produced its output.
 The monthly result is the one I want to ask about. The module says the monthly
 ratio should fall well below the dashboard one, because `strftime` runs once
 per row and that per-row work comes to dominate DuckDB's scan. On my machine it
-cost 0.2 ms — 11.2 ms against 11.4 ms — so the effect was absent. The
+cost 0.2 ms, 11.2 ms against 11.4 ms, so the effect was absent. The
 explanation I arrived at is in my own plan output: the per-operator times add up
 to about 0.11s inside a 0.0301s query, because they are summed across threads
 while the total is wall-clock. Per-row work parallelises, so on an eight-core
@@ -63,7 +63,7 @@ commentary is really a statement about core count rather than about `strftime`.
 Three places the answer I was given did not survive my machine.
 
 First, the scripts themselves. The `prepare.py` I was handed pointed at a folder
-called `Module05`, while my repository uses `module-05`. It did not crash — it
+called `Module05`, while my repository uses `module-05`. It did not crash, it
 printed that the database was missing and exited cleanly, which looks
 indistinguishable from success if you are not reading the output. The two
 scripts after it then failed with errors about a missing CSV and a missing
