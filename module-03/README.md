@@ -8,21 +8,25 @@
 
 By the end of this module, I can:
 
-1. Build complex **DQL** queries: joins, aggregation with `GROUP BY`/`HAVING`, subqueries, and window functions.
-2. Read **`EXPLAIN QUERY PLAN`** as *primary evidence* — tell a `SCAN` from a `SEARCH`, and a table lookup from a covering index.
-3. **Benchmark** the effect of an index, and explain when the planner ignores one.
-4. Generate a query with an **LLM**, then verify it: correctness, performance, and edge cases.
-5. **Prevent SQL injection** with bound parameters, and demonstrate why string concatenation is exploitable.
+1. Build complex **DQL** queries: joins, aggregation with `GROUP BY`/`HAVING`, subqueries, and window functions. [`llm-query.md`](./llm-query.md) · [`stretcher.md`](./stretcher.md) · [`setup.sql`](./setup.sql)
 
-### Where each goal is proven
+   *A four-table join with `GROUP BY` and `COUNT(DISTINCT)` in `llm-query.md`; the correlated-subquery and window-function rewrites in `stretcher.md`, compared on plan and on clock.*
 
-| Goal | Evidence |
-|---|---|
-| 1 — complex DQL | [`llm-query.md`](./llm-query.md) (4-table join + `GROUP BY` + `COUNT(DISTINCT)`), [`stretcher.md`](./stretcher.md) (correlated subquery and window function) |
-| 2 — read a plan | [`sql-notes.md`](./sql-notes.md) §4 — the same index used by one query and ignored by three others, with the reason for each |
-| 3 — benchmark an index | [`bench.md`](./bench.md) — before/after table, including an index that made the query **4× slower** |
-| 4 — verify an LLM | [`llm-query.md`](./llm-query.md) §4 and [`sql-notes.md`](./sql-notes.md) §6 — four model claims tested, two wrong |
-| 5 — prevent injection | [`injection.md`](./injection.md) + [`injection_demo.py`](./injection_demo.py) |
+2. Read **`EXPLAIN QUERY PLAN`** as *primary evidence* — tell a `SCAN` from a `SEARCH`, and a table lookup from a covering index. [`sql-notes.md`](./sql-notes.md) · [`evidence.py`](./evidence.py)
+
+   *§4 — the same index used by one query and ignored by three others, with the reason for each.*
+
+3. **Benchmark** the effect of an index, and explain when the planner ignores one. [`bench.md`](./bench.md) · [`evidence.py`](./evidence.py)
+
+   *Before/after, median of five runs per cell — including the index that made the query **4× slower**.*
+
+4. Generate a query with an **LLM**, then verify it: correctness, performance, and edge cases. [`llm-query.md`](./llm-query.md) · [`sql-notes.md`](./sql-notes.md)
+
+   *`llm-query.md` §4 and `sql-notes.md` §6 — four model claims tested, two of them wrong.*
+
+5. **Prevent SQL injection** with bound parameters, and demonstrate why string concatenation is exploitable. [`injection.md`](./injection.md) · [`injection_demo.py`](./injection_demo.py)
+
+   *The drill itself — the concatenated query exploited, the parameterized one refusing — plus the escaping-versus-parameterizing answer.*
 
 ## What I plan to explore
 
