@@ -1,0 +1,7 @@
+inserts sqlite      0.8 ms | duckdb    312.0 ms
+lookups sqlite      0.9 ms | duckdb    125.1 ms
+
+executemany inserts:
+        sqlite      0.4 ms | duckdb    240.3 ms
+  speedup vs one-at-a-time:  sqlite   2.0x | duckdb   1.3x
+  duckdb still slower than sqlite by: 614x

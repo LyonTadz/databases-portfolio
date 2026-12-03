@@ -1,0 +1,7 @@
+snappy (default)   2,322,060 bytes  ( 2.32 MB)     10.9 ms  [9.8-12.0]
+zstd               1,367,276 bytes  ( 1.37 MB)      9.8 ms  [9.4-10.6]
+
+zstd is 41.1% smaller (0.95 MB saved)
+query time ratio: 0.90x (zstd faster or equal)
+
+same data check: snappy (2000000, 21000000.0)  zstd (2000000, 21000000.0)  -> MATCH
