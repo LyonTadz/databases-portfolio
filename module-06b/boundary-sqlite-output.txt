@@ -1,0 +1,49 @@
+Module 6b, Task 1 — the embedded half of the boundary.
+
+The module's fallback for a day when the shared server is down, run here as the
+control group instead: the same three experiments against a local SQLite file,
+so the server numbers have something to be compared against.
+
+  1. two writers   — SQLite refuses the second one rather than queuing it
+  2. lost update   — the same application bug, on one machine, with no server
+  3. the file      — what "losing the database" even means when it is a file
+
+====================================================================
+1. Two writers, one row — the embedded answer
+====================================================================
+  journal_mode = delete  second writer waited 1.00 s -> OperationalError: database is locked
+                          first writer saw its own uncommitted value 1
+  journal_mode = wal     second writer waited 1.00 s -> OperationalError: database is locked
+                          first writer saw its own uncommitted value 1
+
+  The timeout is the whole mechanism: SQLite retries for `timeout`
+  seconds and then gives up, in both journal modes. PostgreSQL queued
+  the second writer for as long as the first held the row and returned
+  no error at all (see boundary-pg-output.txt, step 2). Same
+  serialization, opposite default — one refuses, the other waits.
+
+====================================================================
+2. The same lost update, with no server involved
+====================================================================
+  read-modify-write    ->  200  lost   0  locked-out   0  in  0.14 s
+  atomic UPDATE        ->  200  lost   0  locked-out   0  in  0.14 s
+
+  Expected 200 in both rows. With BEGIN IMMEDIATE around the
+  read and the write, the pair is atomic and nothing is lost — the
+  single-writer lock that makes SQLite slow here is the same thing that
+  makes it correct. The bug in the PostgreSQL run was my transaction
+  boundary, not the engine.
+
+====================================================================
+3. What 'losing the database' means for a file
+====================================================================
+  the entire database is one file:  two.db  8,192 bytes
+  read before          -> parts_produced = 41
+  read after unlink    -> parts_produced = 41  (the open handle still works)
+  new connection       -> OperationalError: unable to open database file
+  file back in place   -> parts_produced = 41
+
+  There is no process to stop, so the embedded failure mode is a file
+  that is missing, locked by another process, or on a full disk — and it
+  takes down exactly one user, the one holding the file. The server's
+  failure mode took down the whole room at once.

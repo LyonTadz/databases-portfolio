@@ -1,0 +1,18 @@
+# local data and secrets stay out of the repository
+.venv/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.duckdb
+*.parquet
+.env
+__pycache__/
+
+# generated data — a reviewer rebuilds it from the scripts
+*.csv
+
+# Module 6b: shelve picks its backend at runtime, so the files it writes have
+# no predictable extension — one extensionless file under dbm.sqlite3, or
+# sessions.bak / .dat / .dir under dbm.dumb. None of them match *.db.
+module-06b/sessions*

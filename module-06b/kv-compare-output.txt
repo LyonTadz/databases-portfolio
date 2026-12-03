@@ -1,0 +1,2 @@
+shelve  set=   2.934s get=   0.126s
+sqlite  set=   0.032s get=   0.094s

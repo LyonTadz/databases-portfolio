@@ -1,0 +1,109 @@
+Module 6b homework — what kv_compare.py is actually measuring.
+
+`kv_compare.py` says writes lose badly and reads tie, which is the answer the
+module predicts. The reason is not the one it predicts. On Python 3.13 the
+backend `shelve` picks is `dbm.sqlite3`, so the "key-value store" in that
+benchmark is SQLite with a dict API bolted on. Both columns are the same engine.
+
+  1. the backend  — which store shelve opened, proved from the file itself
+  2. the gap      — commit boundaries, not engines
+  3. the pickle   — what the dict API costs on top
+  4. the question — the cross-session query, both ways, timed
+  5. the disk     — bytes for the same 20,000 sessions
+
+========================================================================
+1. Which store did shelve actually open?
+========================================================================
+  python                3.13.18
+  dbm backends present  dbm.sqlite3, dbm.dumb
+  shelve chose          dbm.sqlite3
+
+  file                  sessions_deep
+  first 16 bytes        b'SQLite format 3\x00'
+  schema                CREATE TABLE Dict ( key BLOB UNIQUE NOT NULL, value BLOB NOT NULL )
+  stored key            b'session-0'
+  stored value          b'\x80\x04\x95\x18\x00\x00\x00\x00\x00\x00\x00\x8c\x14user-0:filter=city:0\x94.'
+  unpickled             'user-0:filter=city:0'
+
+  The key-value store is a SQLite database with two BLOB columns and
+  a UNIQUE index, holding pickled Python objects. Every number below
+  compares SQLite to SQLite; the engine is not the variable.
+
+========================================================================
+2. Where the write gap comes from
+========================================================================
+  20,000 writes, median of 3 runs, interleaved
+
+  shelve (wal, per key)        3.098 s        6,455 writes/s   [3.035–3.173]
+  sqlite, per row, delete     16.982 s        1,178 writes/s   [16.679–17.443]
+  sqlite, per row, wal         2.928 s        6,831 writes/s   [2.738–2.945]
+  sqlite, one transaction      0.034 s      593,815 writes/s   [0.033–0.069]
+
+  shelve vs sqlite-one-transaction           92x
+  per-row delete vs per-row wal            5.8x
+  shelve vs per-row wal, same journal     1.06x
+  per-row wal vs one transaction            87x
+
+  Two variables, and neither is the engine. `dbm.sqlite3` sets
+  PRAGMA journal_mode = wal, which is why the naive per-row SQLite row
+  above is the slowest line on the board — rollback-journal mode pays
+  for a journal file per commit. Matched on journal mode, shelve and
+  SQLite land on the same number (1.06x), because they are the
+  same code. What is left is the commit boundary: `shelve` has no
+  transaction API, so a dict assignment is a commit, and 20,000 of them
+  cannot be batched. That is the 92x headline, and it is an API
+  limit, not a storage one.
+
+========================================================================
+3. What the dict API adds on top
+========================================================================
+  pickling 20,000 values          12.3 ms
+  unpickling 20,000 values         4.2 ms
+  as text                      418,000 B
+  as pickle                    718,000 B  (1.72x)
+
+  Tens of milliseconds against the seconds in step 2, so serialisation
+  is not the story either. What it does buy is the reason to prefer the
+  dict: `db[k] = anything_picklable`, no schema, no column types. And
+  what it costs is that the value is opaque to the database — which is
+  step 4.
+
+========================================================================
+4. "How many users filtered by city?" — the thing shelve cannot do
+========================================================================
+  both agree: [('0', 5000), ('1', 5000), ('2', 5000), ('3', 5000)]
+
+  one SQL statement              5.6 ms
+  every key, in Python          92.7 ms   (16x)
+  one city, with an index      0.184 ms
+  one session by key           0.004 ms
+
+  `shelve` can answer it, but only by reading all 20,000 values and
+  doing the work in Python — there is no WHERE, no GROUP BY, no index to
+  build, and no way to ask the question without touching every record.
+  The key lookup both stores do equally well; it is the second question,
+  the one nobody designed for, that the relational engine answers for
+  free.
+
+========================================================================
+5. Bytes for the same 20,000 sessions
+========================================================================
+  sessions_deep                1,605,632 B
+  (shelve total)               1,605,632 B
+  sessions_deep.db             1,302,528 B
+
+  1.23x — and `shelve` wrote 1 file(s), which is the
+  .gitignore warning in the module: `*.db` does not catch them.
+
+========================================================================
+The answer for the decision record
+========================================================================
+  backend measured: dbm.sqlite3
+
+  Ship SQLite for dashboard sessions. The key lookup is a tie, the write
+  path is faster by two orders of magnitude at the same durability, and
+  the second question — "how many users filtered by city?" — is a
+  statement rather than a loop. The case for a key-value store here was
+  never speed; it was that a dict is simpler than a schema. With the
+  session table already next to `machine` and `device`, one engine fewer
+  is the simpler system.
