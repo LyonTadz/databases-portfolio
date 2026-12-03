@@ -56,16 +56,6 @@ variant that would test this directly, and I would like to know whether other
 pods on Apple-silicon machines also lost the effect — if so, the module's
 commentary is really a statement about core count rather than about `strftime`.
 
-## Interaction with peers and instructors
-
-**Who did you work with, what did you learn from them, and what did you give back?**
-
-[Your section — I don't know what happened in the Session 6 studio. Each task in
-the module ends with a discussion with the nearest pod, so this is where those
-go: who you compared numbers with, whose ratio differed from yours, what the
-recap of Module 5 changed. The thread-count question above is worth asking a
-neighbour directly.]
-
 ## How did you verify AI suggestions?
 
 **What did you ask an AI, and how did you check the answer against a datasheet, a measurement, a packet capture, or a live test? Where was it wrong?**
@@ -95,13 +85,3 @@ The pattern across all three: the checkable artefact is the output, not the
 explanation. Row counts and a matching `SUM(part_price)` of 21,000,000.00 before
 timing anything is what made the comparison trustworthy; everything else was
 commentary until a number agreed with it.
-
-## Help and extra work
-
-**Who helped you, and was it valuable? Who did you help? Did you present, implement, make a PR, or fix something crucial for the class?**
-
-[Your section. Worth recording here if it applies: I normalised the filenames
-across modules 3, 4 and 5 so the README links resolve on GitHub — 239 links
-that worked on a case-insensitive Mac were returning 404 on github.com. That is
-a fix other people in the class almost certainly need too, and the script that
-does it is reusable.]
