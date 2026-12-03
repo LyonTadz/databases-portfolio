@@ -15,21 +15,25 @@ homework.
 
 By the end of this module, I can:
 
-1. Derive **functional dependencies** from a relation and identify candidate keys.
-2. Normalize a relation to **1NF, 2NF and 3NF**, explaining the anomaly each step removes.
-3. **Denormalize deliberately** to speed up a hot read path, and predict what it costs on writes and storage.
-4. **Measure** the trade-off: query latency, write cost and database size, before and after.
-5. Decide, and *defend*, where a schema should sit on the normalization spectrum for a given workload.
+1. Derive **functional dependencies** from a relation and identify candidate keys. [`normalization-notes.md`](./normalization-notes.md) · [`evidence.py`](./evidence.py) · [`evidence.txt`](./evidence.txt)
 
-### Where each goal is proven
+   *§1 — eleven FD claims, each marked `domain` / `observed` / `vacuous` and each re-tested against 200,000 rows, plus the minimality argument for `(job_id, part_no)`.*
 
-| Goal | Evidence |
-|---|---|
-| 1 — FDs and candidate keys | [`normalization-notes.md`](./normalization-notes.md) §1 — eleven FD claims, each marked *domain* / *observed* / *vacuous*, each re-tested against 200,000 rows by [`evidence.py`](./evidence.py) §1 and §3.4; the minimality argument for `(job_id, part_no)` |
-| 2 — 1NF/2NF/3NF and their anomalies | [`normalization-notes.md`](./normalization-notes.md) §2 — all three anomalies caused on purpose with the rows afterwards; §3 — the decomposition and the 200,000 = 200,000 lossless check |
-| 3 — deliberate denormalization | [`setup.sql`](./setup.sql) §3 builds `report_jobpart`; [`price.md`](./price.md) §1 and §3 price it at 1 → 4,000 rows and 1.72× storage |
-| 4 — measurement | [`benchmark.md`](./benchmark.md) — a 2×2 of index × statistics, with plans, interleaved timings and a control arm; [`price.md`](./price.md) §5 — the filled benchmark table |
-| 5 — decide and defend | [`memo.md`](./memo.md) — four options priced, a staleness strategy chosen on measured numbers, and the prepared *what if* |
+2. Normalize a relation to **1NF, 2NF and 3NF**, explaining the anomaly each step removes. [`normalization-notes.md`](./normalization-notes.md) · [`setup.sql`](./setup.sql)
+
+   *§2 — all three anomalies caused on purpose, with the rows shown afterwards; §3 — the decomposition and its 200,000 = 200,000 lossless check.*
+
+3. **Denormalize deliberately** to speed up a hot read path, and predict what it costs on writes and storage. [`setup.sql`](./setup.sql) · [`price.md`](./price.md)
+
+   *§3 of `setup.sql` builds `report_jobpart`; `price.md` §1 and §3 price it at 1 → 4,000 rows per write and 1.72× storage.*
+
+4. **Measure** the trade-off: query latency, write cost and database size, before and after. [`benchmark.md`](./benchmark.md) · [`bench.py`](./bench.py) · [`price.md`](./price.md)
+
+   *A 2×2 of index × statistics with plans, interleaved timings and a control arm; `price.md` §5 holds the filled benchmark table. Dropping an index and running `ANALYZE` move the result further than the schema does.*
+
+5. Decide, and *defend*, where a schema should sit on the normalization spectrum for a given workload. [`memo.md`](./memo.md) · [`harvest.md`](./harvest.md) · [`stretcher.md`](./stretcher.md)
+
+   *`memo.md` — four options priced, a staleness strategy chosen on measured numbers, and the prepared "what if". `stretcher.md` is the awkward part of the answer: the engine change beats the schema change.*
 
 ## What I planned to explore
 
